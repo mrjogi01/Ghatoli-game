@@ -47,7 +47,7 @@ const sun=new THREE.DirectionalLight(0xffedc7,2.2);sun.position.set(-90,150,70);
 const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
 const grass=mat(0x667d43),dirt=mat(0x9b8055),roadmat=mat(0x827b6b),wall=mat(0xc7ad82),roof=mat(0x874b36),leaf=mat(0x315c36),trunk=mat(0x60452c),stone=mat(0x77766e),blue=mat(0x245da9),red=mat(0x9f342b),skin=mat(0xc98f68),dark=mat(0x27313c);
 // Gently rolling terrain: keep the playable village centre level, raise the outer fields and ridges.
-const groundGeo=new THREE.PlaneGeometry(620,620,80,80);
+const groundGeo=new THREE.PlaneGeometry(4400,4400,180,180);
 const posAttr=groundGeo.attributes.position;
 const colorAttr=new Float32Array(posAttr.count*3);
 for(let i=0;i<posAttr.count;i++){
@@ -109,14 +109,57 @@ for(let i=0;i<8;i++){
 // Rural road segments, cross and connecting tracks.
 function road(x,z,w,l,rot=0){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l),roadmat);m.rotation.x=-Math.PI/2;m.rotation.z=rot;m.position.set(x,.015,z);terrain.add(m)}
 road(0,0,13,430);road(0,0,430,11);for(let i=-2;i<=2;i++){road(i*56,0,6,320);road(0,i*56,320,6,Math.PI/2)}
-const zoneRing=new THREE.Mesh(new THREE.RingGeometry(243,245,96),new THREE.MeshBasicMaterial({color:0x45b9ff,side:THREE.DoubleSide,transparent:true,opacity:.48}));zoneRing.rotation.x=-Math.PI/2;zoneRing.position.y=.12;scene.add(zoneRing);
+// Real-world village layer from OpenStreetMap (approximate playable projection).
+// Map centre: Ghatoli, Aklera, Jhalawar (24.30592 N, 76.53256 E).
+const osmStatus=document.createElement('div');
+osmStatus.className='panel';osmStatus.style.cssText='position:fixed;left:10px;bottom:12px;z-index:2;font-size:10px;color:#dbe7d0;max-width:230px';
+osmStatus.textContent='घाटोली मैप: OSM डेटा लोड हो रहा है…';document.body.appendChild(osmStatus);
+async function loadGhatoliOSM(){
+ const south=24.286,north=24.326,west=76.512,east=76.553;
+ const q='[out:json][timeout:18];(way["highway"]('+south+','+west+','+north+','+east+');way["building"]('+south+','+west+','+north+','+east+'););out body;>;out skel qt;';
+ const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+ let data=null;
+ for(const endpoint of endpoints){
+  try{const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'data='+encodeURIComponent(q),signal:AbortSignal.timeout(22000)});if(!response.ok)continue;data=await response.json();if(data&&data.elements)break}catch(e){}
+ }
+ if(!data){osmStatus.textContent='ऑनलाइन OSM डेटा अभी उपलब्ध नहीं — बेस गाँव मैप चालू है।';return}
+ const nodes=new Map();for(const e of data.elements)if(e.type==='node')nodes.set(e.id,e);
+ const project=n=>({x:(n.lon-76.53256)*102000,z:-(n.lat-24.30592)*111000});
+ let roads=0,buildings=0;
+ const roadMats={motorway:mat(0x5a554b),trunk:mat(0x625b4c),primary:mat(0x777064),secondary:mat(0x8a806d),tertiary:mat(0x9b917d),residential:mat(0xaaa18a),unclassified:mat(0xaaa18a),service:mat(0x9b917d),track:mat(0x8d805e),path:mat(0x887a60)};
+ for(const e of data.elements){
+  if(e.type!=='way'||!e.nodes)continue;
+  const tags=e.tags||{};
+  const pts=e.nodes.map(id=>nodes.get(id)).filter(Boolean).map(project);
+  if(tags.highway&&pts.length>1){
+   const kind=tags.highway, width=kind==='motorway'||kind==='trunk'?10:kind==='primary'?8:kind==='secondary'?6:kind==='tertiary'?4.5:kind==='track'?2.8:kind==='path'?1.4:3.2;
+   const material=roadMats[kind]||roadmat;
+   for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);if(len<.5||len>1200)continue;
+    const seg=new THREE.Mesh(new THREE.PlaneGeometry(width,len),material);seg.rotation.x=-Math.PI/2;seg.rotation.z=-Math.atan2(dx,dz);seg.position.set((a.x+b.x)/2,.035,(a.z+b.z)/2);terrain.add(seg);roads++;
+   }
+  }
+  if(tags.building&&pts.length>=4){
+   const ring=pts.slice(0,-1);let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
+   for(const p of ring){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minZ=Math.min(minZ,p.z);maxZ=Math.max(maxZ,p.z)}
+   const w=maxX-minX,d=maxZ-minZ;if(w<2||d<2||w>90||d>90)continue;
+   const h=tags['building:levels']?Math.min(12,Math.max(2,Number(tags['building:levels'])*2.7)):3.2;
+   const bmat=mat(tags.building==='industrial'?0x999184:0xc7b797);
+   const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),bmat);b.position.set((minX+maxX)/2,h/2,(minZ+maxZ)/2);terrain.add(b);
+   const top=new THREE.Mesh(new THREE.BoxGeometry(w+.25,.35,d+.25),roof);top.position.set(b.position.x,h+.15,b.position.z);terrain.add(top);buildings++;
+  }
+ }
+ osmStatus.textContent='घाटोली OSM मैप लोड: '+roads+' सड़क खंड • '+buildings+' मकान | © OpenStreetMap';
+}
+loadGhatoliOSM();
+
+const zoneRing=new THREE.Mesh(new THREE.RingGeometry(1748,1752,128),new THREE.MeshBasicMaterial({color:0x45b9ff,side:THREE.DoubleSide,transparent:true,opacity:.48}));zoneRing.rotation.x=-Math.PI/2;zoneRing.position.y=.12;scene.add(zoneRing);
 const player=new THREE.Group();scene.add(player);
 const body=new THREE.Mesh(new THREE.CapsuleGeometry(.55,1.05,4,8),blue);body.position.y=1.25;player.add(body);
 const head=new THREE.Mesh(new THREE.SphereGeometry(.38,10,8),skin);head.position.y=2.25;player.add(head);
 const gun=box(player,.48,1.45,-.25,.18,.16,1.25,dark);player.position.set(0,0,0);
 const bots=[];const botGeo=new THREE.CapsuleGeometry(.52,1.05,3,7);
 for(let i=0;i<24;i++){const b=new THREE.Group();const m=new THREE.Mesh(botGeo, i%2?red:dark);m.position.y=1.1;b.add(m);const h=new THREE.Mesh(new THREE.SphereGeometry(.34,8,8),skin);h.position.y=2.05;b.add(h);const a=i/24*Math.PI*2,r=35+(i%5)*23;b.position.set(Math.cos(a)*r,0,Math.sin(a)*r);scene.add(b);bots.push({g:b,hp:100,dir:Math.random()*6.28,turn:Math.random()*3,alive:true,shoot:2+Math.random()*4})}
-const keys={};let started=false,firstPerson=false,kills=0,ammo=30,reload=0,zone=245,zoneTimer=0,playerHP=100,last=performance.now(),yaw=0,pitch=.22,fireHeld=false;
+const keys={};let started=false,firstPerson=false,kills=0,ammo=30,reload=0,zone=1750,zoneTimer=0,playerHP=100,last=performance.now(),yaw=0,pitch=.22,fireHeld=false;
 const ray=new THREE.Raycaster();const notice=document.getElementById('notice');
 function msg(t){notice.textContent=t;clearTimeout(msg.timer);msg.timer=setTimeout(()=>notice.textContent='',1800)}
 function switchCamera(){firstPerson=!firstPerson;document.getElementById('cameraBtn').classList.toggle('active',firstPerson);msg(firstPerson?'FIRST PERSON':'THIRD PERSON')}
