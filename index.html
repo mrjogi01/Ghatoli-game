@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>घाटोली गाँव सिमुलेटर</title>
+<style>
+:root{--ink:#17233f;--sand:#fbf3df;--mustard:#f2b705;--rani:#b8235a}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;font-family:system-ui,'Noto Sans Devanagari',sans-serif;background:var(--ink);color:var(--ink)}
+#world{position:absolute;inset:0}
+.box{position:absolute;z-index:3;background:var(--sand);border:3px solid var(--mustard);border-radius:10px;padding:10px 14px}
+#setup{left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,380px);display:grid;gap:10px}
+input,button{font:inherit;padding:10px;border-radius:8px;border:2px solid var(--ink)}
+button{background:var(--mustard);font-weight:700;cursor:pointer;touch-action:none}
+#hud{top:10px;left:10px;display:none;max-width:70vw}
+#bar{position:absolute;z-index:3;top:10px;right:10px;display:none;gap:6px;flex-direction:column}
+#pad{position:absolute;z-index:3;bottom:30px;left:12px;display:none;grid-template-columns:repeat(3,60px);gap:6px}
+#pad button{height:60px}
+#msg{color:var(--rani);font-weight:600}
+</style>
+</head>
+<body>
+<div id="world"></div>
+<div id="setup" class="box">
+  <h2>घाटोली गाँव सिमुलेटर</h2>
+  <input id="key" placeholder="Google Maps API key">
+  <input id="pos" placeholder="lat, lng (Google Maps से अपना गाँव)">
+  <button id="start">खेल शुरू करें</button>
+  <div id="msg">Demo key और अपने गाँव के lat,lng दोनों भरें।</div>
+</div>
+<div id="hud" class="box"></div>
+<div id="bar"><button id="veh">सवारी बदलें</button><button id="real">असली नज़ारा</button></div>
+<div id="pad">
+  <span></span><button data-k="w">▲</button><span></span>
+  <button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const V=[['पैदल',3,60],['साइकिल',7,90],['ट्रैक्टर',12,130]]; // name, m/s, camera range
+const jobs=['पानी पहुँचाओ','दूध पहुँचाओ','चिट्ठी दो','चारा पहुँचाओ','बीज ले जाओ'];
+let map,me,goal,p,home,ground=350,head=0,v=0,score=0,job=0,keys={},last=0,note='';
+try{$('key').value=localStorage.gk||'';$('pos').value=localStorage.gp||''}catch(e){}
+
+window.gm_authFailure=()=>{$('setup').style.display='grid';$('msg').textContent='API key गलत है या billing/API चालू नहीं है।'};
+
+$('start').onclick=()=>{
+  const k=$('key').value.trim();
+  if(!k){$('msg').textContent='पहले API key डालें।';return}
+  $('start').disabled=true;$('msg').textContent='Map लोड हो रहा है…';
+  const s=document.createElement('script');
+  s.src='https://maps.googleapis.com/maps/api/js?v=beta&loading=async&callback=init&key='+encodeURIComponent(k);
+  s.onerror=()=>fail('Internet या key जाँचें, फिर page reload करें।');
+  document.head.appendChild(s);
+};
+function fail(t){$('msg').textContent=t;$('start').disabled=false}
+
+async function init(){
+  try{
+    const txt=$('pos').value.trim();
+    if(txt){
+      const [lat,lng]=txt.split(',').map(Number);
+      if(!isFinite(lat)||!isFinite(lng))return fail('ऐसे लिखें: 24.12345, 76.12345 (फिर reload करें)');
+      p={lat,lng};
+    }else return fail('lat, lng भरें, फिर page reload करें।');
+    home={...p};
+    try{localStorage.gk=$('key').value;localStorage.gp=txt}catch(e){}
+    const {Map3DElement,Marker3DElement}=await google.maps.importLibrary('maps3d');
+    map=new Map3DElement({center:{...p,altitude:ground},range:V[0][2],tilt:70,heading:0,mode:'HYBRID'});
+    $('world').appendChild(map);
+    me=new Marker3DElement({position:p,altitudeMode:'CLAMP_TO_GROUND',label:'आप'});
+    goal=new Marker3DElement({position:p,altitudeMode:'CLAMP_TO_GROUND'});
+    map.append(me,goal);
+    newGoal();
+    $('setup').style.display='none';
+    $('hud').style.display='block';$('bar').style.display='flex';$('pad').style.display='grid';
+    requestAnimationFrame(loop);
+  }catch(e){fail('शुरू नहीं हुआ: '+e.message+' (lat,lng भरकर reload करें)')}
+}
+const move=(o,deg,m)=>{const r=deg*Math.PI/180;return{lat:o.lat+m*Math.cos(r)/111320,lng:o.lng+m*Math.sin(r)/(111320*Math.cos(o.lat*Math.PI/180))}};
+const dist=(a,b)=>Math.hypot((a.lat-b.lat)*111320,(a.lng-b.lng)*111320*Math.cos(a.lat*Math.PI/180));
+let target;
+function newGoal(){
+  target=move(home,Math.random()*360,80+Math.random()*220);
+  goal.position=target;goal.label=jobs[job%jobs.length];
+}
+function loop(t){
+  const dt=Math.min((t-last)/1000,.05);last=t;
+  {
+    head+=((keys.d?1:0)-(keys.a?1:0))*90*dt;
+    const f=(keys.w?1:0)-(keys.s?1:0);
+    if(f){p=move(p,head,f*V[v][1]*dt);me.position=p}
+    if(f||keys.a||keys.d){map.center={...p,altitude:ground};map.heading=(head+360)%360}
+    if(dist(p,target)<12){score+=10;job++;note='काम पूरा!';newGoal()}
+  }
+  $('hud').innerHTML=`<b>${V[v][0]}</b> · ₹${score}<br>${jobs[job%jobs.length]}: ${Math.round(dist(p,target))} m<br><small>${note}</small>`;
+  requestAnimationFrame(loop);
+}
+$('veh').onclick=()=>{v=(v+1)%V.length;map.range=V[v][2]};
+$('real').onclick=()=>window.open(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat},${p.lng}`,'_blank');
+const set=(k,on)=>keys[k.replace('arrowup','w').replace('arrowdown','s').replace('arrowleft','a').replace('arrowright','d')]=on;
+addEventListener('keydown',e=>set(e.key.toLowerCase(),true));
+addEventListener('keyup',e=>set(e.key.toLowerCase(),false));
+addEventListener('blur',()=>keys={});
+document.querySelectorAll('[data-k]').forEach(b=>{
+  b.onpointerdown=()=>keys[b.dataset.k]=true;
+  b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[b.dataset.k]=false;
+});
+</script>
+</body>
+</html>
