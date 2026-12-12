@@ -59,7 +59,8 @@ for(let i=0;i<10;i++){const a=i/10*Math.PI*2;const ridge=new THREE.Mesh(new THRE
 // Rural road segments, cross and connecting tracks.
 function road(x,z,w,l,rot=0){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l),roadmat);m.rotation.x=-Math.PI/2;m.rotation.z=rot;m.position.set(x,.015,z);terrain.add(m)}
 road(0,0,13,430);road(0,0,430,11);for(let i=-2;i<=2;i++){road(i*56,0,6,320);road(0,i*56,320,6,Math.PI/2)}
-const zoneRing=new THREE.Mesh(new THREE.RingGeometry(243,245,96),new THREE.MeshBasicMaterial({color:0x45b9ff,side:THREE.DoubleSide,transparent:true,opacity:.48}));zoneRing.rotation.x=-Math.PI/2;zoneRing.position.y=.12;scene.add(zoneRing);\nconst player=new THREE.Group();scene.add(player);
+const zoneRing=new THREE.Mesh(new THREE.RingGeometry(243,245,96),new THREE.MeshBasicMaterial({color:0x45b9ff,side:THREE.DoubleSide,transparent:true,opacity:.48}));zoneRing.rotation.x=-Math.PI/2;zoneRing.position.y=.12;scene.add(zoneRing);
+const player=new THREE.Group();scene.add(player);
 const body=new THREE.Mesh(new THREE.CapsuleGeometry(.55,1.05,4,8),blue);body.position.y=1.25;player.add(body);
 const head=new THREE.Mesh(new THREE.SphereGeometry(.38,10,8),skin);head.position.y=2.25;player.add(head);
 const gun=box(player,.48,1.45,-.25,.18,.16,1.25,dark);player.position.set(0,0,0);
