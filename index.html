@@ -2,110 +2,99 @@
 <html lang="hi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>घाटोली गाँव सिमुलेटर</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GHATOLI BATTLE ROYALE 3D</title>
 <style>
-:root{--ink:#17233f;--sand:#fbf3df;--mustard:#f2b705;--rani:#b8235a}
-*{box-sizing:border-box;margin:0}
-html,body{height:100%;overflow:hidden;font-family:system-ui,'Noto Sans Devanagari',sans-serif;background:var(--ink);color:var(--ink)}
-#world{position:absolute;inset:0}
-.box{position:absolute;z-index:3;background:var(--sand);border:3px solid var(--mustard);border-radius:10px;padding:10px 14px}
-#setup{left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,380px);display:grid;gap:10px}
-input,button{font:inherit;padding:10px;border-radius:8px;border:2px solid var(--ink)}
-button{background:var(--mustard);font-weight:700;cursor:pointer;touch-action:none}
-#hud{top:10px;left:10px;display:none;max-width:70vw}
-#bar{position:absolute;z-index:3;top:10px;right:10px;display:none;gap:6px;flex-direction:column}
-#pad{position:absolute;z-index:3;bottom:30px;left:12px;display:none;grid-template-columns:repeat(3,60px);gap:6px}
-#pad button{height:60px}
-#msg{color:var(--rani);font-weight:600}
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101827;font-family:system-ui,'Noto Sans Devanagari',sans-serif;color:#fff}#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+.panel{background:#101827d9;border:1px solid #ffffff35;border-radius:12px;padding:10px 12px;backdrop-filter:blur(8px)}#brand{position:fixed;top:10px;left:10px;font-weight:800;letter-spacing:.5px;font-size:14px}#stats{position:fixed;top:10px;right:10px;text-align:right;font-size:12px;line-height:1.55}#hint{position:fixed;top:90px;left:10px;max-width:230px;font-size:11px;color:#d7e2f1}#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#07101dcc;z-index:5;padding:18px}#menu .card{width:min(440px,100%);padding:22px;background:#17243a;border:1px solid #ffffff33;border-radius:18px;box-shadow:0 20px 70px #0009}h1{font-size:25px;line-height:1.2;margin:0 0 8px;color:#ffca28}p{color:#d4deed;font-size:13px;line-height:1.5}button{border:0;border-radius:10px;background:#ffc928;color:#171717;font-weight:800;padding:12px 15px;font-size:14px;cursor:pointer;touch-action:none}button.secondary{background:#283b58;color:#fff;border:1px solid #ffffff30}#start{width:100%;margin-top:12px}#controls{position:fixed;inset:auto 12px 14px 12px;display:none;justify-content:space-between;align-items:end;pointer-events:none}#movePad,#actionPad{display:grid;gap:6px;pointer-events:auto}#movePad{grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,50px)}#actionPad{grid-template-columns:repeat(2,66px)}#controls button{background:#14233dcc;color:white;border:1px solid #ffffff55;padding:6px;font-size:12px;min-height:48px}#controls button.fire{background:#c72d35}#controls button.active{background:#e3aa16;color:#171717}#notice{position:fixed;top:48%;left:50%;transform:translate(-50%,-50%);font-size:22px;font-weight:900;text-shadow:0 2px 8px #000;pointer-events:none;text-align:center}#maptag{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);font-size:11px;white-space:nowrap;color:#dbe8f7}
+@media(min-width:800px){#controls{opacity:.78}#hint{max-width:300px}}
 </style>
 </head>
 <body>
-<div id="world"></div>
-<div id="setup" class="box">
-  <h2>घाटोली गाँव सिमुलेटर</h2>
-  <input id="key" placeholder="Google Maps API key">
-  <input id="pos" placeholder="lat, lng (Google Maps से अपना गाँव)">
-  <button id="start">खेल शुरू करें</button>
-  <div id="msg">Demo key और अपने गाँव के lat,lng दोनों भरें।</div>
+<div id="game"></div>
+<div id="brand" class="panel">GHATOLI <span style="color:#ffc928">BATTLE ROYALE 3D</span></div>
+<div id="stats" class="panel">PLAYERS <b id="alive">25</b>/25<br>ELIMS <b id="kills">0</b><br>ZONE <b id="zoneText">100%</b></div>
+<div id="hint" class="panel">WASD / Arrow: move · Mouse: aim camera · Click / FIRE: shoot<br>V: camera switch · R: reload</div>
+<div id="notice"></div>
+<div id="maptag" class="panel">GHATOLI REGION · 24.3059, 76.5326 · PROTOTYPE MAP</div>
+<div id="menu"><div class="card">
+<h1>GHATOLI BATTLE ROYALE 3D</h1>
+<p>घाटोली से प्रेरित Hybrid Open World। असली लोकेशन को शुरुआती बिंदु के रूप में रखते हुए अभी कस्टम 3D गाँव, खेत और पहाड़ी गेम मैप बनाया गया है।</p>
+<p><b>मोड:</b> Solo + Bots (25 combatants) · <b>कैमरा:</b> Third / First Person</p>
+<p style="font-size:12px">यह पहला playable browser prototype है। Online real-player multiplayer के लिए अगला चरण अलग game server होगा।</p>
+<button id="start">BATTLE शुरू करें</button>
+</div></div>
+<div id="controls">
+<div id="movePad">
+<span></span><button data-key="forward">▲</button><span></span>
+<button data-key="left">◀</button><button data-key="back">▼</button><button data-key="right">▶</button>
 </div>
-<div id="hud" class="box"></div>
-<div id="bar"><button id="veh">सवारी बदलें</button><button id="real">असली नज़ारा</button></div>
-<div id="pad">
-  <span></span><button data-k="w">▲</button><span></span>
-  <button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button>
+<div id="actionPad">
+<button id="cameraBtn">CAM</button><button id="jumpBtn">JUMP</button>
+<button class="fire" id="fireBtn">FIRE</button><button id="reloadBtn">RELOAD</button>
 </div>
-<script>
-const $=id=>document.getElementById(id);
-const V=[['पैदल',3,60],['साइकिल',7,90],['ट्रैक्टर',12,130]]; // name, m/s, camera range
-const jobs=['पानी पहुँचाओ','दूध पहुँचाओ','चिट्ठी दो','चारा पहुँचाओ','बीज ले जाओ'];
-let map,me,goal,p,home,ground=350,head=0,v=0,score=0,job=0,keys={},last=0,note='';
-try{$('key').value=localStorage.gk||'';$('pos').value=localStorage.gp||''}catch(e){}
-
-window.gm_authFailure=()=>{$('setup').style.display='grid';$('msg').textContent='API key गलत है या billing/API चालू नहीं है।'};
-
-$('start').onclick=()=>{
-  const k=$('key').value.trim();
-  if(!k){$('msg').textContent='पहले API key डालें।';return}
-  $('start').disabled=true;$('msg').textContent='Map लोड हो रहा है…';
-  const s=document.createElement('script');
-  s.src='https://maps.googleapis.com/maps/api/js?v=beta&loading=async&callback=init&key='+encodeURIComponent(k);
-  s.onerror=()=>fail('Internet या key जाँचें, फिर page reload करें।');
-  document.head.appendChild(s);
-};
-function fail(t){$('msg').textContent=t;$('start').disabled=false}
-
-async function init(){
-  try{
-    const txt=$('pos').value.trim();
-    if(txt){
-      const [lat,lng]=txt.split(',').map(Number);
-      if(!isFinite(lat)||!isFinite(lng))return fail('ऐसे लिखें: 24.12345, 76.12345 (फिर reload करें)');
-      p={lat,lng};
-    }else return fail('lat, lng भरें, फिर page reload करें।');
-    home={...p};
-    try{localStorage.gk=$('key').value;localStorage.gp=txt}catch(e){}
-    const {Map3DElement,Marker3DElement}=await google.maps.importLibrary('maps3d');
-    map=new Map3DElement({center:{...p,altitude:ground},range:V[0][2],tilt:70,heading:0,mode:'HYBRID'});
-    $('world').appendChild(map);
-    me=new Marker3DElement({position:p,altitudeMode:'CLAMP_TO_GROUND',label:'आप'});
-    goal=new Marker3DElement({position:p,altitudeMode:'CLAMP_TO_GROUND'});
-    map.append(me,goal);
-    newGoal();
-    $('setup').style.display='none';
-    $('hud').style.display='block';$('bar').style.display='flex';$('pad').style.display='grid';
-    requestAnimationFrame(loop);
-  }catch(e){fail('शुरू नहीं हुआ: '+e.message+' (lat,lng भरकर reload करें)')}
-}
-const move=(o,deg,m)=>{const r=deg*Math.PI/180;return{lat:o.lat+m*Math.cos(r)/111320,lng:o.lng+m*Math.sin(r)/(111320*Math.cos(o.lat*Math.PI/180))}};
-const dist=(a,b)=>Math.hypot((a.lat-b.lat)*111320,(a.lng-b.lng)*111320*Math.cos(a.lat*Math.PI/180));
-let target;
-function newGoal(){
-  target=move(home,Math.random()*360,80+Math.random()*220);
-  goal.position=target;goal.label=jobs[job%jobs.length];
-}
-function loop(t){
-  const dt=Math.min((t-last)/1000,.05);last=t;
-  {
-    head+=((keys.d?1:0)-(keys.a?1:0))*90*dt;
-    const f=(keys.w?1:0)-(keys.s?1:0);
-    if(f){p=move(p,head,f*V[v][1]*dt);me.position=p}
-    if(f||keys.a||keys.d){map.center={...p,altitude:ground};map.heading=(head+360)%360}
-    if(dist(p,target)<12){score+=10;job++;note='काम पूरा!';newGoal()}
-  }
-  $('hud').innerHTML=`<b>${V[v][0]}</b> · ₹${score}<br>${jobs[job%jobs.length]}: ${Math.round(dist(p,target))} m<br><small>${note}</small>`;
-  requestAnimationFrame(loop);
-}
-$('veh').onclick=()=>{v=(v+1)%V.length;map.range=V[v][2]};
-$('real').onclick=()=>window.open(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat},${p.lng}`,'_blank');
-const set=(k,on)=>keys[k.replace('arrowup','w').replace('arrowdown','s').replace('arrowleft','a').replace('arrowright','d')]=on;
-addEventListener('keydown',e=>set(e.key.toLowerCase(),true));
-addEventListener('keyup',e=>set(e.key.toLowerCase(),false));
-addEventListener('blur',()=>keys={});
-document.querySelectorAll('[data-k]').forEach(b=>{
-  b.onpointerdown=()=>keys[b.dataset.k]=true;
-  b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[b.dataset.k]=false;
-});
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const root=document.getElementById('game'),menu=document.getElementById('menu'),controls=document.getElementById('controls');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc5df);scene.fog=new THREE.Fog(0x9bc5df,170,520);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,1000);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xddeeff,0x5d6540,2));
+const sun=new THREE.DirectionalLight(0xffedc7,2.2);sun.position.set(-90,150,70);scene.add(sun);
+const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
+const grass=mat(0x667d43),dirt=mat(0x9b8055),roadmat=mat(0x827b6b),wall=mat(0xc7ad82),roof=mat(0x874b36),leaf=mat(0x315c36),trunk=mat(0x60452c),stone=mat(0x77766e),blue=mat(0x245da9),red=mat(0x9f342b),skin=mat(0xc98f68),dark=mat(0x27313c);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(620,620,1,1),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.25;scene.add(ground);
+const terrain=new THREE.Group();scene.add(terrain);
+function box(parent,x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);parent.add(o);return o}
+function tree(x,z,s=1){const g=new THREE.Group();box(g,0,1.4*s,0,.45*s,2.8*s,.45*s,trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(1.5*s,3.2*s,7),leaf);crown.position.y=3.3*s;g.add(crown);g.position.set(x,0,z);terrain.add(g)}
+function house(x,z,s=1){const g=new THREE.Group();box(g,0,1.3*s,0,7*s,2.6*s,6*s,wall);const r=new THREE.Mesh(new THREE.ConeGeometry(5.1*s,2.2*s,4),roof);r.rotation.y=Math.PI/4;r.position.y=3.7*s;g.add(r);box(g,0,.8*s,3.03*s,1.1*s,1.6*s,.12*s,dark);g.position.set(x,0,z);terrain.add(g)}
+// Village core, farms, winding rural lanes and low rocky ridges.
+for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){const x=i*42,z=j*42;if(Math.abs(x)<55&&Math.abs(z)<55){house(x+(j%2)*7,z,0.8+(Math.abs(i+j)%3)*.12);if((i+j)%2===0)tree(x+12,z+12,1.1)}}
+for(let i=0;i<26;i++){const a=i/26*Math.PI*2,r=125+(i%4)*12;tree(Math.cos(a)*r,Math.sin(a)*r,.8+(i%3)*.15)}
+for(let i=0;i<16;i++){const x=(i%4-1.5)*95,z=(Math.floor(i/4)-1.5)*95;const field=new THREE.Mesh(new THREE.PlaneGeometry(55,45),mat(i%2?0x8b9a4a:0xa28a4e));field.rotation.x=-Math.PI/2;field.position.set(x,-.1,z);terrain.add(field);for(let k=-2;k<=2;k++)box(terrain,x+k*9,.03,z, .35,.08,42,mat(0x718044))}
+for(let i=0;i<10;i++){const a=i/10*Math.PI*2;const ridge=new THREE.Mesh(new THREE.ConeGeometry(38,27,7),stone);ridge.position.set(Math.cos(a)*230,11,Math.sin(a)*230);terrain.add(ridge)}
+// Rural road segments, cross and connecting tracks.
+function road(x,z,w,l,rot=0){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l),roadmat);m.rotation.x=-Math.PI/2;m.rotation.z=rot;m.position.set(x,.015,z);terrain.add(m)}
+road(0,0,13,430);road(0,0,430,11);for(let i=-2;i<=2;i++){road(i*56,0,6,320);road(0,i*56,320,6,Math.PI/2)}
+const player=new THREE.Group();scene.add(player);
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.55,1.05,4,8),blue);body.position.y=1.25;player.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.38,10,8),skin);head.position.y=2.25;player.add(head);
+const gun=box(player,.48,1.45,-.25,.18,.16,1.25,dark);player.position.set(0,0,0);
+const bots=[];const botGeo=new THREE.CapsuleGeometry(.52,1.05,3,7);
+for(let i=0;i<24;i++){const b=new THREE.Group();const m=new THREE.Mesh(botGeo, i%2?red:dark);m.position.y=1.1;b.add(m);const h=new THREE.Mesh(new THREE.SphereGeometry(.34,8,8),skin);h.position.y=2.05;b.add(h);const a=i/24*Math.PI*2,r=35+(i%5)*23;b.position.set(Math.cos(a)*r,0,Math.sin(a)*r);scene.add(b);bots.push({g:b,hp:100,dir:Math.random()*6.28,turn:Math.random()*3,alive:true,shoot:2+Math.random()*4})}
+const keys={};let started=false,firstPerson=false,kills=0,ammo=30,reload=0,zone=245,zoneTimer=0,playerHP=100,last=performance.now(),yaw=0,pitch=.22,fireHeld=false;
+const ray=new THREE.Raycaster();const notice=document.getElementById('notice');
+function msg(t){notice.textContent=t;clearTimeout(msg.timer);msg.timer=setTimeout(()=>notice.textContent='',1800)}
+function switchCamera(){firstPerson=!firstPerson;document.getElementById('cameraBtn').classList.toggle('active',firstPerson);msg(firstPerson?'FIRST PERSON':'THIRD PERSON')}
+document.getElementById('cameraBtn').onclick=switchCamera;
+function shoot(){if(!started||reload>0)return;if(ammo<=0){msg('RELOAD करें');return}ammo--;ray.setFromCamera(new THREE.Vector2(0,0),camera);const targets=bots.filter(b=>b.alive).map(b=>b.g.children[0]);const hits=ray.intersectObjects(targets,false);if(hits.length){const b=bots.find(x=>x.g.children[0]===hits[0].object);if(b){b.hp-=50;if(b.hp<=0){b.alive=false;scene.remove(b.g);kills++;msg('ELIMINATION!')}}}}
+document.getElementById('fireBtn').addEventListener('pointerdown',e=>{e.preventDefault();shoot();fireHeld=true});
+document.getElementById('fireBtn').addEventListener('pointerup',()=>fireHeld=false);
+document.getElementById('fireBtn').addEventListener('pointercancel',()=>fireHeld=false);
+document.getElementById('reloadBtn').onclick=()=>{if(ammo<30){reload=1.3;msg('Reloading…')}};
+document.getElementById('jumpBtn').onclick=()=>{player.position.y=.9;setTimeout(()=>player.position.y=0,330)};
+document.querySelectorAll('[data-key]').forEach(btn=>{const k=btn.dataset.key;btn.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;btn.classList.add('active')});for(const ev of ['pointerup','pointercancel','pointerleave'])btn.addEventListener(ev,()=>{keys[k]=false;btn.classList.remove('active')})});
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='v')switchCamera();if(e.key.toLowerCase()==='r')document.getElementById('reloadBtn').click()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0)shoot()});
+renderer.domElement.addEventListener('pointermove',e=>{if(e.buttons===2||e.pointerType==='touch'&&e.isPrimary&&e.buttons){yaw-=e.movementX*.004;pitch=Math.max(-.15,Math.min(.8,pitch+e.movementY*.003))}});
+renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+function updateCamera(){const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));if(firstPerson){camera.position.set(player.position.x,player.position.y+2.25,player.position.z);camera.rotation.set(pitch,yaw+Math.PI,0,'YXZ')}else{const offset=new THREE.Vector3(-dir.x*8,4.3,-dir.z*8);camera.position.set(player.position.x+offset.x,player.position.y+offset.y,player.position.z+offset.z);camera.lookAt(player.position.x,1.4,player.position.z)}}
+function updateBots(dt){for(const b of bots){if(!b.alive)continue;b.turn-=dt;if(b.turn<=0){b.dir+=(Math.random()-.5)*2.5;b.turn=1+Math.random()*3}const d=b.g.position.distanceTo(player.position);if(d<58){b.dir=Math.atan2(player.position.x-b.g.position.x,player.position.z-b.g.position.z);if(d<28){b.shoot-=dt;if(b.shoot<=0){playerHP=Math.max(0,playerHP-4);b.shoot=2.4+Math.random()*2}}}b.g.position.x+=Math.sin(b.dir)*dt*(d<58?2.8:1.3);b.g.position.z+=Math.cos(b.dir)*dt*(d<58?2.8:1.3);b.g.rotation.y=b.dir}}
+function loop(now){if(!started)return;const dt=Math.min((now-last)/1000,.04);last=now;
+const forward=keys.w||keys.arrowup||keys.forward,back=keys.s||keys.arrowdown||keys.back,left=keys.a||keys.arrowleft||keys.left,right=keys.d||keys.arrowright||keys.right;
+const move=new THREE.Vector3((right?1:0)-(left?1:0),0,(back?1:0)-(forward?1:0));if(move.lengthSq()){move.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(move,dt*10);player.rotation.y=Math.atan2(move.x,move.z)}
+player.position.x=Math.max(-285,Math.min(285,player.position.x));player.position.z=Math.max(-285,Math.min(285,player.position.z));
+if(reload>0){reload-=dt;if(reload<=0){ammo=30;msg('RELOADED')}}
+updateBots(dt);zoneTimer+=dt;if(zoneTimer>7){zoneTimer=0;zone=Math.max(48,zone-2.3)}
+const dist=Math.hypot(player.position.x,player.position.z);if(dist>zone)playerHP=Math.max(0,playerHP-5*dt);
+updateCamera();document.getElementById('alive').textContent=1+bots.filter(b=>b.alive).length;document.getElementById('kills').textContent=kills;document.getElementById('zoneText').textContent=Math.round(zone/245*100)+'%';
+if(playerHP<=0){msg('आप OUT हो गए — फिर से शुरू करें');started=false;setTimeout(()=>location.reload(),2200);return}
+renderer.render(scene,camera);requestAnimationFrame(loop)}
+document.getElementById('start').onclick=()=>{menu.style.display='none';controls.style.display='flex';started=true;last=performance.now();updateCamera();msg('BATTLE START · 25 COMBATANTS');requestAnimationFrame(loop)};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
-</body>
-</html>
+</body></html>
