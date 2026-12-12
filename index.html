@@ -59,7 +59,7 @@ for(let i=0;i<10;i++){const a=i/10*Math.PI*2;const ridge=new THREE.Mesh(new THRE
 // Rural road segments, cross and connecting tracks.
 function road(x,z,w,l,rot=0){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l),roadmat);m.rotation.x=-Math.PI/2;m.rotation.z=rot;m.position.set(x,.015,z);terrain.add(m)}
 road(0,0,13,430);road(0,0,430,11);for(let i=-2;i<=2;i++){road(i*56,0,6,320);road(0,i*56,320,6,Math.PI/2)}
-const player=new THREE.Group();scene.add(player);
+const zoneRing=new THREE.Mesh(new THREE.RingGeometry(243,245,96),new THREE.MeshBasicMaterial({color:0x45b9ff,side:THREE.DoubleSide,transparent:true,opacity:.48}));zoneRing.rotation.x=-Math.PI/2;zoneRing.position.y=.12;scene.add(zoneRing);\nconst player=new THREE.Group();scene.add(player);
 const body=new THREE.Mesh(new THREE.CapsuleGeometry(.55,1.05,4,8),blue);body.position.y=1.25;player.add(body);
 const head=new THREE.Mesh(new THREE.SphereGeometry(.38,10,8),skin);head.position.y=2.25;player.add(head);
 const gun=box(player,.48,1.45,-.25,.18,.16,1.25,dark);player.position.set(0,0,0);
@@ -89,7 +89,7 @@ const forward=keys.w||keys.arrowup||keys.forward,back=keys.s||keys.arrowdown||ke
 const move=new THREE.Vector3((right?1:0)-(left?1:0),0,(back?1:0)-(forward?1:0));if(move.lengthSq()){move.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(move,dt*10);player.rotation.y=Math.atan2(move.x,move.z)}
 player.position.x=Math.max(-285,Math.min(285,player.position.x));player.position.z=Math.max(-285,Math.min(285,player.position.z));
 if(reload>0){reload-=dt;if(reload<=0){ammo=30;msg('RELOADED')}}
-updateBots(dt);zoneTimer+=dt;if(zoneTimer>7){zoneTimer=0;zone=Math.max(48,zone-2.3)}
+updateBots(dt);zoneTimer+=dt;if(zoneTimer>7){zoneTimer=0;zone=Math.max(48,zone-2.3);zoneRing.scale.setScalar(zone/245)}
 const dist=Math.hypot(player.position.x,player.position.z);if(dist>zone)playerHP=Math.max(0,playerHP-5*dt);
 updateCamera();document.getElementById('alive').textContent=1+bots.filter(b=>b.alive).length;document.getElementById('kills').textContent=kills;document.getElementById('zoneText').textContent=Math.round(zone/245*100)+'%';
 if(playerHP<=0){msg('आप OUT हो गए — फिर से शुरू करें');started=false;setTimeout(()=>location.reload(),2200);return}
