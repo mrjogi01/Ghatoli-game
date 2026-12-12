@@ -46,16 +46,66 @@ scene.add(new THREE.HemisphereLight(0xddeeff,0x5d6540,2));
 const sun=new THREE.DirectionalLight(0xffedc7,2.2);sun.position.set(-90,150,70);scene.add(sun);
 const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
 const grass=mat(0x667d43),dirt=mat(0x9b8055),roadmat=mat(0x827b6b),wall=mat(0xc7ad82),roof=mat(0x874b36),leaf=mat(0x315c36),trunk=mat(0x60452c),stone=mat(0x77766e),blue=mat(0x245da9),red=mat(0x9f342b),skin=mat(0xc98f68),dark=mat(0x27313c);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(620,620,1,1),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.25;scene.add(ground);
+// Gently rolling terrain: keep the playable village centre level, raise the outer fields and ridges.
+const groundGeo=new THREE.PlaneGeometry(620,620,80,80);
+const posAttr=groundGeo.attributes.position;
+const colorAttr=new Float32Array(posAttr.count*3);
+for(let i=0;i<posAttr.count;i++){
+  const x=posAttr.getX(i), z=-posAttr.getY(i), r=Math.hypot(x,z);
+  const edge=Math.max(0,Math.min(1,(r-72)/105));
+  const blend=edge*edge*(3-2*edge);
+  const wave=(Math.sin(x*.027)*Math.cos(z*.021)*2.2+Math.sin((x+z)*.044)*1.1+Math.cos(z*.061)*.65);
+  const h=blend*wave;
+  posAttr.setZ(i,h);
+  const crop=((Math.floor((x+310)/24)+Math.floor((z+310)/22))%2===0);
+  const shade=Math.max(0,Math.min(1,(h+3.5)/8));
+  const base=crop?[.47,.53,.27]:[.39,.49,.25];
+  colorAttr[i*3]=base[0]+shade*.05;
+  colorAttr[i*3+1]=base[1]+shade*.07;
+  colorAttr[i*3+2]=base[2]+shade*.04;
+}
+groundGeo.setAttribute('color',new THREE.BufferAttribute(colorAttr,3));
+groundGeo.computeVertexNormals();
+const ground=new THREE.Mesh(groundGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-.25;scene.add(ground);
 const terrain=new THREE.Group();scene.add(terrain);
 function box(parent,x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);parent.add(o);return o}
 function tree(x,z,s=1){const g=new THREE.Group();box(g,0,1.4*s,0,.45*s,2.8*s,.45*s,trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(1.5*s,3.2*s,7),leaf);crown.position.y=3.3*s;g.add(crown);g.position.set(x,0,z);terrain.add(g)}
-function house(x,z,s=1){const g=new THREE.Group();box(g,0,1.3*s,0,7*s,2.6*s,6*s,wall);const r=new THREE.Mesh(new THREE.ConeGeometry(5.1*s,2.2*s,4),roof);r.rotation.y=Math.PI/4;r.position.y=3.7*s;g.add(r);box(g,0,.8*s,3.03*s,1.1*s,1.6*s,.12*s,dark);g.position.set(x,0,z);terrain.add(g)}
+function house(x,z,s=1){
+ const g=new THREE.Group();
+ const plaster=mat(0xcdbb96),trim=mat(0x8b806b),door=mat(0x49372b),windowMat=mat(0x263b43),slab=mat(0xaaa18d);
+ box(g,0,1.35*s,0,7.6*s,2.7*s,6.5*s,plaster);
+ box(g,0,2.78*s,0,7.9*s,.22*s,6.8*s,slab);
+ box(g,0,2.96*s,0,7.9*s,.18*s,.18*s,trim);
+ box(g,0,2.96*s,-3.28*s,.18*s,.18*s,trim);
+ box(g,-3.86*s,2.96*s,0,.18*s,.18*s,trim);
+ box(g,3.86*s,2.96*s,0,.18*s,.18*s,trim);
+ box(g,0,.88*s,3.29*s,1.05*s,1.76*s,.12*s,door);
+ box(g,-2.15*s,1.55*s,3.31*s,1.05*s,.82*s,.1*s,windowMat);
+ box(g,2.15*s,1.55*s,3.31*s,1.05*s,.82*s,.1*s,windowMat);
+ box(g,-2.15*s,1.55*s,3.38*s,.12*s,1*s,.08*s,trim);
+ box(g,2.15*s,1.55*s,3.38*s,.12*s,1*s,.08*s,trim);
+ // Small front shade and courtyard platform.
+ box(g,0,2.12*s,3.9*s,4.8*s,.16*s,1.25*s,slab);
+ box(g,0,.08*s,4.45*s,8.8*s,.16*s,3.2*s,dirt);
+ // Rooftop water tank and short vent on selected buildings.
+ if((Math.round(x+z)%3)===0){box(g,2.5*s,3.35*s,-1.7*s,1.05*s,.72*s,stone);box(g,-2.8*s,3.25*s,-1.9*s,.22*s,.7*s,trim)}
+ g.position.set(x,0,z);terrain.add(g)
+}
 // Village core, farms, winding rural lanes and low rocky ridges.
 for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){const x=i*42,z=j*42;if(Math.abs(x)<55&&Math.abs(z)<55){house(x+(j%2)*7,z,0.8+(Math.abs(i+j)%3)*.12);if((i+j)%2===0)tree(x+12,z+12,1.1)}}
 for(let i=0;i<26;i++){const a=i/26*Math.PI*2,r=125+(i%4)*12;tree(Math.cos(a)*r,Math.sin(a)*r,.8+(i%3)*.15)}
 for(let i=0;i<16;i++){const x=(i%4-1.5)*95,z=(Math.floor(i/4)-1.5)*95;const field=new THREE.Mesh(new THREE.PlaneGeometry(55,45),mat(i%2?0x8b9a4a:0xa28a4e));field.rotation.x=-Math.PI/2;field.position.set(x,-.1,z);terrain.add(field);for(let k=-2;k<=2;k++)box(terrain,x+k*9,.03,z, .35,.08,42,mat(0x718044))}
-for(let i=0;i<10;i++){const a=i/10*Math.PI*2;const ridge=new THREE.Mesh(new THREE.ConeGeometry(38,27,7),stone);ridge.position.set(Math.cos(a)*230,11,Math.sin(a)*230);terrain.add(ridge)}
+for(let i=0;i<8;i++){
+ const a=i/8*Math.PI*2,rad=220+(i%3)*15;
+ const ridge=new THREE.Group();
+ const spine=new THREE.Mesh(new THREE.ConeGeometry(1,1,9,1),stone);
+ spine.scale.set(43+(i%3)*8,25+(i%2)*7,30+(i%2)*6);
+ spine.position.y=12;spine.rotation.z=.12;ridge.add(spine);
+ const shoulder=new THREE.Mesh(new THREE.ConeGeometry(1,1,8,1),mat(0x696b61));
+ shoulder.scale.set(28,15,22);shoulder.position.set(20,-1,13);ridge.add(shoulder);
+ ridge.position.set(Math.cos(a)*rad,0,Math.sin(a)*rad);ridge.rotation.y=-a;terrain.add(ridge)
+}
 // Rural road segments, cross and connecting tracks.
 function road(x,z,w,l,rot=0){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l),roadmat);m.rotation.x=-Math.PI/2;m.rotation.z=rot;m.position.set(x,.015,z);terrain.add(m)}
 road(0,0,13,430);road(0,0,430,11);for(let i=-2;i<=2;i++){road(i*56,0,6,320);road(0,i*56,320,6,Math.PI/2)}
